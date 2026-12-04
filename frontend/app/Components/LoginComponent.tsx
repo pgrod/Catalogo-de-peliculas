@@ -24,7 +24,8 @@ export default function LoginComponent() {
         const resultado = await login(correo, password);
 
         if (resultado) {
-            router.push("/Peliculas");
+            // TEMPORAL: volver a "/Peliculas" cuando esa vista este lista
+            router.push("/Favoritos");
         } else {
             setMensaje("Correo o contraseña incorrectos");
         }

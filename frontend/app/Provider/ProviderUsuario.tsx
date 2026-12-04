@@ -1,12 +1,57 @@
 "use client";
 
-import { useState, ReactNode } from "react";
+import { useMemo, useSyncExternalStore, ReactNode } from "react";
 import { ContextUsuario } from "../Context/ContextUsuario";
 import { Usuario } from "../modelos/Usuario";
 
+const CLAVE_USUARIO = "usuario";
+
+// Suscriptores del almacenamiento: permiten que React se entere de los cambios
+// en localStorage (misma pestaña y otras pestañas).
+const suscriptores = new Set<() => void>();
+
+function suscribir(avisar: () => void) {
+    suscriptores.add(avisar);
+    window.addEventListener("storage", avisar);
+
+    return () => {
+        suscriptores.delete(avisar);
+        window.removeEventListener("storage", avisar);
+    };
+}
+
+function notificar() {
+    suscriptores.forEach((avisar) => avisar());
+}
+
+function leerUsuarioGuardado(): string | null {
+    return localStorage.getItem(CLAVE_USUARIO);
+}
+
+// En el servidor (y en la hidratacion inicial) no hay localStorage
+function leerUsuarioServidor(): string | null {
+    return null;
+}
+
 export default function ProviderUsuario({ children }: { children: ReactNode }) {
 
-    const [usuario, setUsuario] = useState<Usuario | null>(null);
+    const usuarioGuardado = useSyncExternalStore(
+        suscribir,
+        leerUsuarioGuardado,
+        leerUsuarioServidor
+    );
+
+    const usuario = useMemo<Usuario | null>(() => {
+        if (!usuarioGuardado) {
+            return null;
+        }
+
+        try {
+            return JSON.parse(usuarioGuardado) as Usuario;
+        } catch {
+            return null;
+        }
+    }, [usuarioGuardado]);
 
     const login = async (correo: string, password: string) => {
         try {
@@ -27,7 +72,8 @@ export default function ProviderUsuario({ children }: { children: ReactNode }) {
 
             const datos = await respuesta.json();
 
-            setUsuario(datos.usuario);
+            localStorage.setItem(CLAVE_USUARIO, JSON.stringify(datos.usuario));
+            notificar();
 
             return true;
 
@@ -38,7 +84,8 @@ export default function ProviderUsuario({ children }: { children: ReactNode }) {
     };
 
     const cerrarSesion = () => {
-        setUsuario(null);
+        localStorage.removeItem(CLAVE_USUARIO);
+        notificar();
     };
 
     return (
