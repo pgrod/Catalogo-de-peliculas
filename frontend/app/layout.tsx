@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import ProviderUsuario from "./Provider/ProviderUsuario";
 import ProviderPelicula from "./Provider/ProviderPelicula";
+import ProviderResena from "./Provider/ProviderResena";
 
 export const metadata: Metadata = {
     title: "Catálogo de películas",
@@ -18,7 +19,9 @@ export default function RootLayout({
             <body>
                 <ProviderUsuario>
                     <ProviderPelicula>
-                        {children}
+                        <ProviderResena>
+                            {children}
+                        </ProviderResena>
                     </ProviderPelicula>
                 </ProviderUsuario>
             </body>
