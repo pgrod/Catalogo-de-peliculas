@@ -2,7 +2,7 @@ const { DataTypes } = require('sequelize');
 const sequelize = require('../conexion/db');
 
 const Resena = sequelize.define('Resena', {
-    idreseña: {
+    idresena: {
         type: DataTypes.INTEGER,
         primaryKey: true,
         autoIncrement: true
@@ -23,7 +23,7 @@ const Resena = sequelize.define('Resena', {
         type: DataTypes.DATEONLY
     }
 }, {
-    tableName: 'resenas',
+    tableName: 'resena',
     timestamps: false
 });
 

@@ -1,3 +1,4 @@
+const Pelicula = require('../modelos/Pelicula');
 const obtenerPeliculas = async (req, res) => {
     try {
         const respuesta = await fetch(
@@ -66,7 +67,44 @@ const buscarPeliculas = async (req, res) => {
     }
 };
 
+const guardarPelicula = async (req, res) => {
+    try {
+        const {
+            idtmdb,
+            titulo,
+            descripcion,
+            genero,
+            anio,
+            imagen
+        } = req.body;
+
+        const [pelicula] = await Pelicula.findOrCreate({
+            where: {
+                idtmdb: idtmdb
+            },
+            defaults: {
+                titulo,
+                descripcion,
+                genero,
+                anio,
+                imagen,
+                precioRenta: 50,
+                disponible: true
+            }
+        });
+
+        res.json(pelicula);
+
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({
+            mensaje: 'Error al guardar pelicula'
+        });
+    }
+};
+
 module.exports = {
     obtenerPeliculas,
-    buscarPeliculas
+    buscarPeliculas,
+    guardarPelicula
 };
