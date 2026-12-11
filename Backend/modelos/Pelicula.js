@@ -1,7 +1,6 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../conexion/db');
 
-// Modelo de apoyo: el CRUD de pelicula lo implementa otro integrante del equipo.
 const Pelicula = sequelize.define('pelicula', {
     idpelicula: {
         type: DataTypes.INTEGER,

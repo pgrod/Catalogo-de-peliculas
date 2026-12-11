@@ -1,14 +1,36 @@
-const obtenerPeliculas = async (req, res) => {
-    try {
-        const respuesta = await fetch(
-            'https://api.themoviedb.org/3/movie/popular?language=es-ES&page=1',
-            {
+const construirPeticionTMDB = (urlBase) => {
+    const credencial = (process.env.TMDB_TOKEN || process.env.TMDB_API_KEY || '').trim();
+
+    if (credencial.startsWith('eyJ')) {
+        return {
+            url: urlBase,
+            opciones: {
                 headers: {
-                    Authorization: `Bearer ${process.env.TMDB_TOKEN}`,
+                    Authorization: `Bearer ${credencial}`,
                     accept: 'application/json'
                 }
             }
+        };
+    }
+
+    const separador = urlBase.includes('?') ? '&' : '?';
+    return {
+        url: `${urlBase}${separador}api_key=${credencial}`,
+        opciones: {
+            headers: {
+                accept: 'application/json'
+            }
+        }
+    };
+};
+
+const obtenerPeliculas = async (req, res) => {
+    try {
+        const { url, opciones } = construirPeticionTMDB(
+            'https://api.themoviedb.org/3/movie/popular?language=es-ES&page=1'
         );
+
+        const respuesta = await fetch(url, opciones);
 
         if (!respuesta.ok) {
             return res.status(respuesta.status).json({
@@ -17,7 +39,6 @@ const obtenerPeliculas = async (req, res) => {
         }
 
         const datos = await respuesta.json();
-
         res.json(datos.results);
 
     } catch (error) {
@@ -38,15 +59,11 @@ const buscarPeliculas = async (req, res) => {
             });
         }
 
-        const respuesta = await fetch(
-            `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(nombre)}&language=es-ES&page=1`,
-            {
-                headers: {
-                    Authorization: `Bearer ${process.env.TMDB_TOKEN}`,
-                    accept: 'application/json'
-                }
-            }
+        const { url, opciones } = construirPeticionTMDB(
+            `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(nombre)}&language=es-ES&page=1`
         );
+
+        const respuesta = await fetch(url, opciones);
 
         if (!respuesta.ok) {
             return res.status(respuesta.status).json({
@@ -55,7 +72,6 @@ const buscarPeliculas = async (req, res) => {
         }
 
         const datos = await respuesta.json();
-
         res.json(datos.results);
 
     } catch (error) {
