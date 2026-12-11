@@ -63,6 +63,12 @@ export default function NavBar() {
                             Mis Rentas
                         </Link>
 
+                        {usuario?.rol === "admin" && (
+    <Link href="/Administrador" className={claseEnlace("/Administrador")}>
+        Administrador
+    </Link>
+)}
+
                     </div>
 
                 </div>

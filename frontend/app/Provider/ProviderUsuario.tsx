@@ -1,57 +1,26 @@
 "use client";
 
-import { useMemo, useSyncExternalStore, ReactNode } from "react";
+import { useState, useEffect, ReactNode } from "react";
 import { ContextUsuario } from "../Context/ContextUsuario";
 import { Usuario } from "../modelos/Usuario";
 
-const CLAVE_USUARIO = "usuario";
-
-// Suscriptores del almacenamiento: permiten que React se entere de los cambios
-// en localStorage (misma pestaña y otras pestañas).
-const suscriptores = new Set<() => void>();
-
-function suscribir(avisar: () => void) {
-    suscriptores.add(avisar);
-    window.addEventListener("storage", avisar);
-
-    return () => {
-        suscriptores.delete(avisar);
-        window.removeEventListener("storage", avisar);
-    };
-}
-
-function notificar() {
-    suscriptores.forEach((avisar) => avisar());
-}
-
-function leerUsuarioGuardado(): string | null {
-    return localStorage.getItem(CLAVE_USUARIO);
-}
-
-// En el servidor (y en la hidratacion inicial) no hay localStorage
-function leerUsuarioServidor(): string | null {
-    return null;
-}
-
 export default function ProviderUsuario({ children }: { children: ReactNode }) {
 
-    const usuarioGuardado = useSyncExternalStore(
-        suscribir,
-        leerUsuarioGuardado,
-        leerUsuarioServidor
-    );
+    const [usuario, setUsuario] = useState<Usuario | null>(null);
+    const [usuarios, setUsuarios] = useState<Usuario[]>([]);
 
-    const usuario = useMemo<Usuario | null>(() => {
-        if (!usuarioGuardado) {
-            return null;
-        }
+    useEffect(() => {
+        const usuarioGuardado = localStorage.getItem("usuario");
 
-        try {
-            return JSON.parse(usuarioGuardado) as Usuario;
-        } catch {
-            return null;
+        if (usuarioGuardado) {
+            try {
+                setUsuario(JSON.parse(usuarioGuardado));
+            } catch (error) {
+                console.log(error);
+                localStorage.removeItem("usuario");
+            }
         }
-    }, [usuarioGuardado]);
+    }, []);
 
     const login = async (correo: string, password: string) => {
         try {
@@ -66,16 +35,16 @@ export default function ProviderUsuario({ children }: { children: ReactNode }) {
                 })
             });
 
-            if (!respuesta.ok) {
-                return false;
+            if (respuesta.ok) {
+                const datos = await respuesta.json();
+
+                setUsuario(datos.usuario);
+                localStorage.setItem("usuario", JSON.stringify(datos.usuario));
+
+                return true;
             }
 
-            const datos = await respuesta.json();
-
-            localStorage.setItem(CLAVE_USUARIO, JSON.stringify(datos.usuario));
-            notificar();
-
-            return true;
+            return false;
 
         } catch (error) {
             console.log(error);
@@ -84,15 +53,85 @@ export default function ProviderUsuario({ children }: { children: ReactNode }) {
     };
 
     const cerrarSesion = () => {
-        localStorage.removeItem(CLAVE_USUARIO);
-        notificar();
+        setUsuario(null);
+        setUsuarios([]);
+        localStorage.removeItem("usuario");
+    };
+
+    const obtenerUsuarios = async () => {
+        try {
+            const respuesta = await fetch("http://localhost:3001/usuarios");
+
+            if (respuesta.ok) {
+                const datos = await respuesta.json();
+                setUsuarios(datos);
+            }
+
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const actualizarUsuario = async (
+        id: number,
+        nombre: string,
+        correo: string
+    ) => {
+        try {
+            const respuesta = await fetch(
+                `http://localhost:3001/usuarios/${id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        nombre,
+                        correo
+                    })
+                }
+            );
+
+            if (respuesta.ok) {
+                await obtenerUsuarios();
+            } else {
+                alert("Error al actualizar usuario");
+            }
+
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const eliminarUsuario = async (id: number) => {
+        try {
+            const respuesta = await fetch(
+                `http://localhost:3001/usuarios/${id}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            if (respuesta.ok) {
+                await obtenerUsuarios();
+            } else {
+                alert("Error al eliminar usuario");
+            }
+
+        } catch (error) {
+            console.log(error);
+        }
     };
 
     return (
         <ContextUsuario.Provider value={{
             usuario,
+            usuarios,
             login,
-            cerrarSesion
+            cerrarSesion,
+            obtenerUsuarios,
+            actualizarUsuario,
+            eliminarUsuario
         }}>
             {children}
         </ContextUsuario.Provider>
